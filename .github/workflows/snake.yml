@@ -1,0 +1,35 @@
+# Genera la serpiente que se come las contribuciones y la guarda en la rama "output"
+name: Contribution snake
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # cada día
+  workflow_dispatch:        # botón "Run workflow"
+  push:
+    branches: [main]
+    paths: [".github/workflows/snake.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Versión fijada por commit (v3.5.0) para que nadie pueda cambiarla sin que se note
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-dark.svg?color_snake=#FFB84A&color_dots=#1D2430,#232C5E,#3B4A9A,#5A6FD0,#7DF6FF
+            dist/snake-light.svg?color_snake=#E0283F&color_dots=#E6E9F5,#C3CBE8,#8E9BDB,#5A6FD0,#232C5E
+      - name: Guardar en la rama output
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          git init -q -b output
+          git add snake-dark.svg snake-light.svg
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "chore: actualizar serpiente"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
